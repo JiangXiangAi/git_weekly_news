@@ -2,7 +2,7 @@
 
 统计周期：2026-11-30—2026-12-06（周一至周日；事件日期采用来源所示日期，GitHub UTC）。整理日期：2026-12-08。
 
-取样口径：Top 10 为技术精选而非周增排名；沿用上期长期架构比较样本，更新逐项机制对照。未核实当周更新的项目仅作技术基线。[12 月 6 日第三方日榜快照](https://githubtrending.today/archive/2026-12-06/) 不代表周增。
+取样口径：Top 10 为技术精选而非周增排名；主要沿用上期长期架构比较样本，更新逐项机制对照并纳入本期日榜新样本。未核实当周更新的项目仅作技术基线。[12 月 6 日第三方日榜快照](https://githubtrending.today/archive/2026-12-06/) 不代表周增。
 
 ## 一、整体结论
 
@@ -317,29 +317,34 @@ flowchart TD
 **技术判断与边界：** 多 Agent 分工可能提升并行性和角色专长，但共享状态、消息交换、冲突合并与重复工作会增加成本；是否优于单 Agent 必须用相同任务、模型预算、工具权限和成功标准进行对照。
 
 
-### 10. [Superpowers — 组合技能与子 Agent 驱动开发](https://github.com/obra/superpowers)
+### 10. [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) — 编码 Agent 的浏览器执行与观测工具
 
 **技术分析**
 
-本期热度线索：[11 月 29 日第三方 Trending 日榜快照](https://githubtrending.today/archive/2026-11-29/) 中 superpowers 排第二，记录当日 +819 Star；没有独立成功率数据。
+本期热度线索：[12 月 6 日第三方日榜](https://githubtrending.today/archive/2026-12-06/) 第 12 位，当日 +345 Star。
 
-Superpowers 的核心机制是把规格确认、计划、测试和子任务审查变成编码 Agent 可复用的流程技能，而不是重新训练代码模型。 README 描述从对话澄清需求，形成分段设计，由用户确认后生成实施计划，再由子 Agent 逐项开发并检查结果。技能通过宿主插件机制加载，具体工具能力取决于 Claude Code、Codex 等宿主；TDD 的红绿反馈提供局部可执行的验收信号，任务级审查降低长会话中逐步偏离规格的风险。该路线的好处是把隐含工程知识外化为较容易修改的文本资产；代价是步骤增多、模型调用和上下文消耗增加，计划过细也可能引入无用工作。若测试覆盖不足或验收目标含糊，多个 Agent 都可能共享同一错误假设；审查模型不独立于开发模型时也可能重复遗漏。README 中自治数小时的描述是项目方经验，并非固定任务集的对照结果。真正的工程收益依赖宿主权限、隔离工作区、可运行测试以及可核验的提交记录。
+代码 Agent 单凭静态源码很难确认页面是否实际渲染成功、网络请求是否失败以及交互后状态是否正确。项目通过 [MCP](https://www.google.com/search?q=Model+Context+Protocol+tools "MCP：客户端通过标准协议发现和调用工具") 服务或 CLI 暴露 Chrome 的浏览器调试和自动化能力。官方 README 说明使用 Puppeteer 执行浏览器动作并等待结果，同时提供截图、网络请求、控制台信息和性能追踪。**把浏览器中的实际执行结果反馈给编码 Agent，可以使界面修改从文本推测转向可观测的运行时验证。** 例如页面没有出现预期控件时，网络失败、脚本异常与布局错误可通过不同工具结果分别定位，避免仅靠模型解释错误。性能追踪把浏览器运行中的时间分配暴露为证据，但单次实验受缓存、设备、网络及测试操作路径影响，不能替代稳定的基准与真实用户数据。浏览器权限是独立风险：工具可以读取页面内容和修改状态，已登录会话可能暴露敏感信息，模型必须区分页面文本与宿主授权，不能自动相信网页指令。官方也提示性能工具可能请求 CrUX 数据，使用统计默认开启且可关闭。内部工具适配路径待固定版本源码核验，依据 [官方 README](https://github.com/ChromeDevTools/chrome-devtools-mcp)。
 
 项目结构图
 
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": true, "nodeSpacing": 20, "rankSpacing": 24, "curve": "linear"}, "themeVariables": {"fontSize": "12px"}}}%%
 flowchart TD
-  A[用户任务] --> B[需求澄清技能]
-  B --> C[设计及用户确认]
-  C --> D[实施计划]
-  D --> E[子 Agent 实现与测试]
-  E --> F[任务级审查]
-  F -->|需修正| E
-  F -->|通过| G[下一任务或完成]
-  H[宿主工具权限] --> E
+  A[编码 Agent] --> B[MCP Server 或 CLI]
+  B --> C[浏览器工具接口]
+  C --> D[Puppeteer]
+  D --> E[Chrome 页面]
+  E --> F[截图与交互结果]
+  E --> G[网络与控制台记录]
+  E --> H[DevTools 性能追踪]
+  F --> I[工具返回]
+  G --> I
+  H --> I
+  I --> A
 ```
 
-*图注：依据 [项目公开 README](https://github.com/obra/superpowers) 整理，未公开实现待源码核验。*
+图示依据：[项目 README](https://github.com/ChromeDevTools/chrome-devtools-mcp) 所述工具能力及浏览器自动化路径。
 
-**技术判断与边界：** 技能可以复用工作流，但无法取代测试覆盖、变更审查和授权；没有同口径评测不宣称开发速度或质量提升。
+技术判断与边界：能改善浏览器调试的证据质量，但不能证明 Agent 能正确解释每条记录，也不能以一次自动化成功代替测试覆盖或授权审查。
+
+
