@@ -2,7 +2,7 @@
 
 统计周期：2026-11-30—2026-12-06（周一至周日；事件日期采用来源所示日期，GitHub UTC）。整理日期：2026-12-08。
 
-取样口径：Top 10 为技术精选而非周增排名；沿用上期长期架构比较样本，更新逐项机制对照。未核实当周更新的项目仅作技术基线。[12 月 6 日第三方日榜快照](https://githubtrending.today/archive/2026-12-06/) 不代表周增。
+取样口径：Top 10 为技术精选而非周增排名；主要沿用上期长期架构比较样本，更新逐项机制对照并纳入本期日榜新样本。未核实当周更新的项目仅作技术基线。[12 月 6 日第三方日榜快照](https://githubtrending.today/archive/2026-12-06/) 不代表周增。
 
 ## 一、整体结论
 
@@ -319,29 +319,32 @@ flowchart TD
 **技术判断与边界：** TGI 的价值不只是模型推理，还包括服务生命周期、监控与并发处理；生产适用性要看当前版本的维护状态、硬件支持、部署需求和负载测试，不能仅凭服务可以启动推断运维成熟度。
 
 
-### 10. [MiniMind — 小模型端到端训练与推理接口](https://github.com/jingyaogong/minimind)
+### 10. [oMLX](https://github.com/jundot/omlx) — Apple Silicon 的分层 KV 缓存和连续批处理
 
 **技术分析**
 
-本期热度线索：[11 月 29 日第三方 Trending 日榜快照](https://githubtrending.today/archive/2026-11-29/) 中 MiniMind 排第四，记录当日 +395 Star；不是整周增量或训练效果。
+本期热度线索：[12 月 6 日第三方日榜](https://githubtrending.today/archive/2026-12-06/) 第 2 位，当日 +81 Star，不是周增或性能证据。
 
-MiniMind 的价值在于把数据、模型结构、训练目标和部署接口置于一个小规模可运行系统内，使不同训练阶段的因果关系更容易被控制实验隔离。 官方 README 指出主线包含 Dense 与 MoE，使用 BPE tokenizer 和对话模板统一工具调用、思考等标记，训练从预训练检查点进入监督微调，再选择偏好优化、强化学习或蒸馏等分支。模型输出可以通过极简 OpenAI 兼容服务端供客户端使用。这样的设计减少复杂框架封装带来的调试成本，但训练数据的许可、去重、质量、模型容量以及训练预算仍决定可用范围。小模型中工具标记解析成功并不证明能够规划多轮任务，也不证明推理内容可信；MoE 的激活参数与全部参数也不可混用。项目方 README 的“两小时”注释特指单张 3090 的一个 SFT epoch，“三块钱”对应时段租卡，不是全阶段训练总成本，报告未独立复现。评估时需要将基础预训练与 SFT、RL 阶段分别计量，固定 tokenizer 和测试切分，比较任务准确率、生成稳定性与实测资源。
+本地推理面对统一内存容量有限、多模型轮换及长会话反复预填充的瓶颈。官方 README 的架构将 FastAPI 接口、EnginePool、内存约束器、调度器和缓存栈分开；EnginePool 管理模型的加载、淘汰与常驻，调度器组织请求，mlx-lm BatchGenerator 负责连续批处理。**oMLX 将可共享的 KV 块分为内存热层与 SSD 冷层，使已经计算的前缀有机会跨请求甚至服务重启复用。** 块级缓存支持共享前缀与写时复制，热层空间不足时将工件写入磁盘，匹配前缀再次出现时恢复而非重新计算。该设计针对编码 Agent 的重复长上下文特别有意义，但磁盘访问速度、命中率及上下文更新粒度共同决定收益；低命中负载可能承担额外索引与写入成本，缓存占用也会与模型权重竞争统一内存。模型版本、量化、位置编码或分词变化若不纳入有效性判断，旧状态可能与新请求不兼容，此处为架构风险分析，具体键设计待源码核验。持久化缓存还涉及本地敏感上下文的访问保护及清理策略。机制依据为 [官方 README 架构与缓存说明](https://github.com/jundot/omlx)，本报告未独立测量延迟或磁盘寿命。
 
 项目结构图
 
 ```mermaid
 %%{init: {"flowchart": {"useMaxWidth": true, "nodeSpacing": 20, "rankSpacing": 24, "curve": "linear"}, "themeVariables": {"fontSize": "12px"}}}%%
 flowchart TD
-  A[训练语料与清洗] --> B[BPE Tokenizer 与模板]
-  B --> C[Dense 或 MoE 预训练]
-  C --> D[预训练 checkpoint]
-  D --> E[SFT]
-  E --> F[偏好优化或 RL 分支]
-  E --> G[导出模型]
-  F --> G
-  G --> H[API 服务与评测]
+  A[FastAPI 接口] --> B[EnginePool]
+  B --> C[BatchedEngine]
+  D[ProcessMemoryEnforcer] --> B
+  C --> E[Scheduler]
+  E --> F[mlx-lm BatchGenerator]
+  F <--> G[PagedCacheManager]
+  G <--> H[内存热层]
+  H <--> I[SSD 冷层 safetensors]
+  F --> J[输出 token]
 ```
 
-*图注：依据 [项目公开 README](https://github.com/jingyaogong/minimind) 整理，未公开实现待源码核验。*
+图示依据：[官方架构](https://github.com/jundot/omlx#architecture)，模块调用细节待源码核验。
 
-**技术判断与边界：** 可将 MiniMind 用于低成本训练机制对照，不能把局部微调成本或日榜热度当成大模型能力证据。
+技术判断与边界：oMLX 是值得与 llama.cpp、Ollama 比较的本地推理运行时；只有固定模型、设备、输入长度和冷/热缓存状态的对照实验才能证明其实际收益。
+
+
