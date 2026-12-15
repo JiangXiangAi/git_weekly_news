@@ -13,8 +13,8 @@
 ### 12 月 8 日｜vLLM 0.35.0：模型覆盖与执行路径扩展
 [v0.35.0 官方发布说明](https://github.com/vllm-project/vllm/releases/tag/v0.35.0) 记录了 Kimi K3.1 Pro、Tencent HY4/HY4 Flash、Nemotron Shortcut、LFM3-Omni 等模型支持，以及 Blackwell、MI355X 等平台适配。发布说明还列出 speculative decoding、P/D disaggregation 和 GQA 等执行路径。它说明推理栈的工程复杂度正转向模型结构、硬件代际和分离式服务拓扑的组合兼容；发布清单能证明集成范围，不能单独证明所有模型在所有平台上达到最佳性能。
 
-### 12 月 14 日｜llama.cpp：KV 量化与 Vulkan 首次使用编译
-[b13267](https://github.com/ggml-org/llama.cpp/releases/tag/b13267) 将 q4_0/q8_0 KV tile 路径用于特定 RDNA3/4 GQA 形状，并在 tile load 时解量化到 shared memory；[b13265](https://github.com/ggml-org/llama.cpp/releases/tag/b13265) 增加 Vulkan shaderc 按需编译并缓存 SPIR-V；[b13263](https://github.com/ggml-org/llama.cpp/releases/tag/b13263) 则对已知错误的 Turnip Adreno 6xx 整数点积路径关闭该能力。三者分别体现内存带宽优化、启动期编译与硬件正确性回退。证据是上游 release 记录，尚无本报告独立性能复测。
+### 12 月 8—13 日｜llama.cpp：KV 状态恢复与 GPU 执行资源
+[PR #34634](https://github.com/ggml-org/llama.cpp/pull/34634) 在恢复状态前排空待处理的内存复制；[#34633](https://github.com/ggml-org/llama.cpp/pull/34633) 在恢复空序列时清理目标 KV cache；[#34631](https://github.com/ggml-org/llama.cpp/pull/34631) 为 CUDA chunk 保留最多四个 graph executable。前两项避免异步复制和缓存残留破坏恢复语义，后一项以有限缓存降低重复图构建成本。PR 记录证明修复目标，不代表所有并发恢复路径均已独立验证。
 
 ### 12 月 11 日｜Ollama 0.40.22：MLX 对话分页
 [官方 release](https://github.com/ollama/ollama/releases/tag/v0.40.22) 描述 MLX runtime 将非活动对话分页到磁盘，并在恢复时从检查点续接，同时限制保留时间和磁盘占用。该设计把长对话状态从常驻内存迁移到受限持久层；恢复体验仍依赖 checkpoint 完整性、磁盘空间和模型版本兼容，发布说明并非独立可靠性测试。
