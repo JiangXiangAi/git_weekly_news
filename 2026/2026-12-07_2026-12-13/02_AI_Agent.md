@@ -10,14 +10,14 @@
 
 ## 二、本周焦点
 
-### 12 月 10—14 日｜LangGraph：恢复语义与退避上限
-[PR #10156](https://github.com/langchain-ai/langgraph/pull/10156) 修复 resumed interrupt task 的写入缓存/匹配行为；[PR #10165](https://github.com/langchain-ai/langgraph/pull/10165) 与 [#10166](https://github.com/langchain-ai/langgraph/pull/10166) 分别限制图执行重试和 SDK 流重连的退避增长，避免数值溢出。它们针对长运行 Agent 中断恢复和流式连接的边界条件，属于工程正确性维护，不是 Agent 推理能力突破。PR 状态与最终合并情况应以各自页面为准。
+### 12 月 10—13 日｜LangGraph：恢复语义与共享流生命周期
+[PR #10156](https://github.com/langchain-ai/langgraph/pull/10156) 修复 resumed interrupt task 的写入缓存/匹配行为；[#10164](https://github.com/langchain-ai/langgraph/pull/10164) 调整 Python SDK 共享流的发布时机，要求就绪后才发布并避免泄漏旧流；[#10152](https://github.com/langchain-ai/langgraph/pull/10152) 将 AsyncPostgresSaver 的 blob 加载卸载到 worker thread。它们针对中断恢复、流资源生命周期和异步持久化阻塞，属于工程正确性维护，不是 Agent 推理能力突破。PR 状态与最终合并情况应以各自页面为准。
 
-### 12 月 10 日｜工具流队列关闭死锁修复
-[LangGraph PR #10172](https://github.com/langchain-ai/langgraph/pull/10172) 处理 Python SDK 关闭 event stream 时 QueueFull 造成的死锁。流式消费者速度低于生产者时，有限队列可能在关闭路径上阻塞；关闭语义必须能唤醒等待者并释放资源。PR 标题能确认修复目标，是否覆盖所有调度竞态仍需测试和合并记录验证。
+### 12 月 10—13 日｜检查点加密序列化与嵌套工具事件
+[PR #10146](https://github.com/langchain-ai/langgraph/pull/10146) 按 AES 模式推导 nonce/tag 长度并拒绝静态 nonce；[#10145](https://github.com/langchain-ai/langgraph/pull/10145) 处理嵌套 StreamToolCallHandlers 之间共享每次 run 的工具输出增量 writer。前者属于持久化状态加密参数的正确性边界，后者影响嵌套工具调用的事件归属。需要结合具体 serializer、加密模式和嵌套调用测试判断覆盖范围；PR 标题不是完整安全审计。
 
 ### 本周判断
-本周变更集中于任务恢复、流重连和关闭时序。Agent 框架的可靠性越来越取决于消息身份、检查点与异步队列是否共享一致的生命周期定义；这些维护记录不能被解读为模型规划能力提升。
+本周变更集中于任务恢复、共享流生命周期、异步 checkpoint 读取和工具事件归属。Agent 框架的可靠性取决于消息身份、持久化状态和异步资源是否共享一致的生命周期定义；这些维护记录不能被解读为模型规划能力提升。
 
 本章项目分析作为长期架构比较基线；本周可确认的具体变化集中列于第二章。未发现本周直接证据的项目不宣称发生了新版本或性能变化。图示依据项目公开文档与接口，内部细节未证实处仍待源码核验。
 
