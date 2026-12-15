@@ -10,14 +10,11 @@
 
 ## 二、本周焦点
 
-### 12 月 13—14 日｜MLflow：评测与密钥路径边界
-[PR #28849](https://github.com/mlflow/mlflow/pull/28849) 拒绝 auth app 中反斜杠分隔的 artifact proxy 路径，避免路径解析差异形成访问边界绕过；[#28857](https://github.com/mlflow/mlflow/pull/28857) 保留 gateway send_request 对不支持内容类型的上游错误状态。前者是安全边界维护，后者改善错误语义透传。需以合并状态和安全测试确认实际发布版本包含修复。
+### 12 月 7—13 日｜MLflow：追踪归档删除与评测数据权限
+[PR #28798](https://github.com/mlflow/mlflow/pull/28798) 要求选择归档 payload 删除对象时精确匹配保留的 trace tag key；[#28796](https://github.com/mlflow/mlflow/pull/28796) 按 dataset read rule 过滤 basic-auth 下的 evaluation dataset 搜索结果；[#28795](https://github.com/mlflow/mlflow/pull/28795) 检查 scorer/evaluation job 读取 trace 所属 experiment。它们分别约束数据清理选择器、搜索授权和评测任务的资源归属。权限过滤必须在服务端执行，不能只依赖 UI 隐藏；PR 描述证明修复目标，需通过多租户越权测试验证实际边界。
 
-### 12 月 12—14 日｜MLflow：MCP trace 与记忆可观测
-[PR #28856](https://github.com/mlflow/mlflow/pull/28856) 将 MCP trace linking CI 范围限定到相关改动；[#28850](https://github.com/mlflow/mlflow/pull/28850) 提出 mlflow.mem0.autolog() 以追踪 Mem0 memory 操作。后者使 Agent 记忆读写有机会进入 trace，但采集内容需考虑敏感信息最小化。PR 标题说明集成目标，不证明所有 memory backend 都自动被完整观测。
-
-### 本周判断
-Other 方向本周较明确的主题是安全路径规范化和 Agent 记忆/工具调用可观测性；它们是平台可靠性维护，不是模型能力提升。
+### 12 月 7—13 日｜Ray：重试上限与 GPU 视频解码
+[Ray PR #69035](https://github.com/ray-project/ray/pull/69035) 将带 jitter 的 retry backoff 限制在 max_backoff_s；[#69033](https://github.com/ray-project/ray/pull/69033) 增加面向 GPU/NVDEC 的视频解码工具；[#69032](https://github.com/ray-project/ray/pull/69032) 在 Ray Train 保存时上传当前 step checkpoint。它们分别影响故障重试风暴、视频数据吞吐和训练中断恢复。GPU 解码收益取决于编解码格式、GPU 利用率和数据管线是否成为瓶颈；checkpoint 上传需验证原子性与恢复一致性。
 
 本章项目分析作为长期架构比较基线；本周可确认的具体变化集中列于第二章。未发现本周直接证据的项目不宣称发生了新版本或性能变化。图示依据项目公开文档与接口，内部细节未证实处仍待源码核验。
 
