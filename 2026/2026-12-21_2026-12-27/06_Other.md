@@ -182,7 +182,7 @@ flowchart TD
 
 OpenTelemetry Python 以 trace、span 和 context 传播连接跨进程操作，日志完整性受采样策略影响。
 
-一个 Agent 请求可能串联 API 网关、模型服务、向量库、数据库、浏览器和业务工具。若每个服务只写本地日志，很难重建一次请求的总延迟、重试与错误传播。OpenTelemetry 用 trace、span、[context propagation](https://www.google.com/search?q=context%20propagation%20%E6%8A%80%E6%9C%AF%E5%8E%9F%E7%90%86%20%E8%A7%A3%E9%87%8A "Context propagation：跨服务传递 trace/span 上下文以恢复调用链") 和 metrics 建立跨服务的观测模型：上游 span 的上下文被传给下游，多个 span 形成调用树，并记录时长、状态和属性。关键点是上下文传播必须贯穿异步任务、线程和网络边界，否则链路会断开；而采样策略可能导致低频故障未被记录。可观测并不等于安全：prompt、用户标识或工具返回内容若被直接写入 span，可能带来隐私风险。应把诊断需要与数据最小化结合，过滤敏感属性，并将 trace 与业务任务 ID 关联。在机制层面区分 API、SDK 和 exporter 的责任，确认 instrumentation 是否真正覆盖所有调用路径。
+一个 Agent 请求可能串联 API 网关、模型服务、向量库、数据库、浏览器和业务工具。若每个服务只写本地日志，很难重建一次请求的总延迟、重试与错误传播。OpenTelemetry 用 trace、span、[context propagation](https://www.google.com/search?q=context%20propagation%20%E6%8A%80%E6%9C%AF%E5%8E%9F%E7%90%86%20%E8%A7%A3%E9%87%8A "Context propagation：跨服务传递 trace/span 上下文以恢复调用链") 和 metrics 建立跨服务的观测模型：上游 span 的上下文被传给下游，多个 span 形成调用树，并记录时长、状态和属性。关键点是上下文传播必须贯穿异步任务、线程和网络边界，否则链路会断开；而采样策略可能导致低频故障未被记录。可观测并不等于安全：prompt、用户标识或工具返回内容若被直接写入 span，可能带来隐私风险。应把诊断需要与数据最小化结合，过滤敏感属性，并将 trace 与业务任务 ID 关联。在机制层面区分 API、SDK 和 exporter 的责任，确认 instrumentation 是否真正覆盖所有调用路径。还应将采样率、属性白名单和保留期限纳入部署验收，避免高流量环境中观测成本失控，或因过度采集引入新的数据治理风险。
 
 机制依据见 [OpenTelemetry Python 官方仓库及项目文档](https://github.com/open-telemetry/opentelemetry-python)；其中关于性能、安全或泛化的评价，除非另附独立实验，否则仅属于系统分析推断。
 
